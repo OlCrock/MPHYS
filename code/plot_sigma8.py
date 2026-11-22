@@ -19,16 +19,18 @@ sim_sigma8_error = (
     sim_variance_error[:, radius_index] / (2 * sim_sigma8)
 )
 
+"""
 # Remove first redshift point
 sim_sigma8 = sim_sigma8[1:]
 sim_sigma8_error = sim_sigma8_error[1:]
 sim_redshifts = sim_redshifts[1:]
+"""
 
 # Load linear theory
-sigma_lin = np.loadtxt("generated_data/linear_sigma.csv", delimiter=",", skiprows=1)
+sigma_lin = np.loadtxt("linear_sigma.csv", delimiter=",", skiprows=1)
 
 camb_redshifts = sigma_lin[sigma_lin[:, 1] == 8.0, 0]
-camb_sigma8 = sigma_lin[sigma_lin[:, 1] == 8.0, 2]
+camb_sigma8 = sigma_lin[sigma_lin[:, 1] == 8.0, 3]
 
 # Match to simulation redshifts
 matched_sigma8 = np.array([
@@ -44,11 +46,13 @@ matched_sigma8 = matched_sigma8[sort_idx]
 
 # Plot
 plt.figure(figsize=(8, 5))
-plt.errorbar(sim_redshifts, sim_sigma8, yerr=sim_sigma8_error, fmt="o", capsize=1, markersize = 3,label="Simulation")
+plt.errorbar(sim_redshifts, sim_sigma8/matched_sigma8, yerr=sim_sigma8_error/matched_sigma8, fmt="o", capsize=1, markersize = 3,label="Simulation")
+plt.axhline(1)
 plt.xlabel("Redshift (z)")
 plt.ylabel(r"$\sigma_8$")
 plt.legend()
-plt.grid(alpha=0.3)
 plt.tight_layout()
 plt.show()
+
+
 

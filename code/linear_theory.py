@@ -33,14 +33,17 @@ def linear_sigma(pk, k, R):
 
 
 # Load LEGACY snapshot redshifts and radii
+
+# Load LEGACY snapshot redshifts and radii
 with h5py.File("optimised/output/variances.h5", "r") as f:
     redshifts = f["redshift"][:]
     R = f["radii"][:]
+    variance = f["variance"][:]
 
 # Load CDM power spectrum at z=99
 power_spectrum = np.loadtxt("generated_data/input_powerspec 2.txt")
 k = power_spectrum[:, 0]
-pk = power_spectrum[:, 5]  # P_cdm
+pk = power_spectrum[:, 5]
 
 # Normalise power spectrum to sigma8 = 0.828 at z=0
 sigma8_raw = linear_sigma(pk, k, 8)
@@ -54,20 +57,27 @@ pk *= normalisation
 print(f"Raw sigma8 at z=0: {sigma8_raw_z0:.6f}")
 print(f"Power spectrum normalisation: {normalisation:.6f}")
 
-# Calculate sigma(R) at z=99
+# Method 1: Calculate sigma(R) from initial power spectrum
 sigma_ref = np.array([
     linear_sigma(pk, k, r) for r in R
 ])
 
-# Evolve to every LEGACY snapshot redshift
-growth_ratios = growth_factor(redshifts) / growth_factor(99.0)
-sigma_all = growth_ratios[:, None] * sigma_ref[None, :]
+# Method 2: Calculate sigma(R) from LEGACY at z=99
+ref_index = np.argmin(np.abs(redshifts - 99.0))
+sigma8_sim = np.sqrt(variance[ref_index])
 
-# Save results
+# Evolve both methods using linear growth
+growth_ratios = growth_factor(redshifts) / growth_factor(99.0)
+
+sigma_all = growth_ratios[:, None] * sigma_ref[None, :]
+sigma_simple_growth = growth_ratios[:, None] * sigma8_sim[None, :]
+
+# Save results (original data structure retained)
 df = pd.DataFrame({
     "Redshift": np.repeat(redshifts, len(R)),
     "Radius (Mpc/h)": np.tile(R, len(redshifts)),
-    "Sigma": sigma_all.flatten()
+    "Sigma": sigma_all.flatten(),
+    "Sigma_fromsigma": sigma_simple_growth.flatten()
 })
 
 df.to_csv("linear_sigma.csv", index=False)
@@ -78,11 +88,14 @@ print("Initial-condition redshift: z = 99")
 print(f"Growth factor D(0)/D(99): {1/growth_factor(99.0):.6f}")
 print(f"Number of LEGACY snapshots: {len(redshifts)}")
 print(f"Number of radii: {len(R)}")
-print("\nCDM sigma8 at each snapshot:")
 
-for z, sigma in zip(redshifts, sigma_all):
-    print(f"z = {z:10.6f}  sigma8 = {np.interp(8, R, sigma):.6f}")
+print("\nCDM sigma8 comparison:")
+
+for z, ps, sim in zip(redshifts, sigma_all, sigma_simple_growth):
+    print(
+        f"z = {z:10.6f}  "
+        f"PS = {np.interp(8, R, ps):.6f}  "
+        f"LEGACY = {np.interp(8, R, sim):.6f}"
+    )
 
 print("\nSaved linear_sigma.csv")
-
-
