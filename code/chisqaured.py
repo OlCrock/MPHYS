@@ -6,6 +6,7 @@ from scipy.stats import skew, kurtosis
 file = "optimised/output/variances.h5"
 
 f_varr = np.loadtxt("f_values_varr.txt").flatten()
+f_skew = np.loadtxt("f_values_skew.txt").flatten()
 
 R = 8
 mean_count = (2048**3 / 100**3) * (4/3) * np.pi * R**3
@@ -106,12 +107,6 @@ for i, snapshot in enumerate(snapshots):
     simulation_kurtosis.append(sim_kurt)
     theory_kurtosis.append(theory_kurt)
 
-    print(f"\nz = {z:.4f}")
-    print("                 Simulation       Theory")
-    print(f"Variance:        {sim_var:12.6f}   {theory_var:12.6f}")
-    print(f"Skewness:        {sim_skew:12.6f}   {theory_skew:12.6f}")
-    print(f"Excess kurtosis: {sim_kurt:12.6f}   {theory_kurt:12.6f}")
-
 
 # Compare probability distributions
 
@@ -123,20 +118,9 @@ for i, z in enumerate(valid_redshifts):
 
     snapshot = snapshots[list(redshifts).index(z)]
 
-    observed, _ = np.histogram(
-        overdensities[snapshot],
-        bins=bins,
-        density=True
-    )
-
-    theory, _ = np.histogram(
-        theoretical_distributions[z],
-        bins=bins,
-        density=True
-    )
-
+    observed, _ = np.histogram(overdensities[snapshot],bins=bins,density=True)
+    theory, _ = np.histogram(theoretical_distributions[z],bins=bins,density=True)
     squared_error = np.sum((observed - theory)**2) * bin_width
-
     squared_errors.append(squared_error)
 
     print(f"z = {z:.4f}: squared error = {squared_error:.8f}")
@@ -146,17 +130,9 @@ for i, z in enumerate(valid_redshifts):
 
 z_plot = redshifts[snapshots.index("snap101")]
 
-observed, _ = np.histogram(
-    overdensities["snap101"],
-    bins=bins,
-    density=True
-)
+observed, _ = np.histogram(overdensities["snap101"],bins=bins,density=True)
 
-theory, _ = np.histogram(
-    theoretical_distributions[z_plot],
-    bins=bins,
-    density=True
-)
+theory, _ = np.histogram(theoretical_distributions[z_plot],bins=bins,density=True)
 
 plt.figure(figsize=(9, 6))
 
