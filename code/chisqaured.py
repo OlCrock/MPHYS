@@ -1,4 +1,3 @@
-
 import numpy as np
 import h5py
 import matplotlib.pyplot as plt
@@ -7,7 +6,6 @@ from scipy.stats import skew, kurtosis
 file = "optimised/output/variances.h5"
 
 f_varr = np.loadtxt("f_values_varr.txt").flatten()
-f_skew = np.loadtxt("f_values_skew.txt").flatten()
 
 R = 8
 mean_count = (2048**3 / 100**3) * (4/3) * np.pi * R**3
@@ -48,12 +46,16 @@ for i, snapshot in enumerate(snapshots):
 
     delta_theory = delta_0 + f_varr[i] * (delta_0**2 - sigma_0_sq)
 
-    theoretical_distributions[snapshot] = delta_theory
+    theoretical_distributions[redshifts[i]] = delta_theory
 
 
 # Common histogram bins
 
-all_delta = np.concatenate(list(overdensities.values()) +list(theoretical_distributions.values()))
+all_delta = np.concatenate(
+    list(overdensities.values()) +
+    list(theoretical_distributions.values())
+)
+
 bins = np.linspace(all_delta.min(), all_delta.max(), 60)
 bin_width = bins[1] - bins[0]
 bin_centres = (bins[:-1] + bins[1:]) / 2
@@ -70,21 +72,21 @@ theory_skewness = []
 simulation_kurtosis = []
 theory_kurtosis = []
 
-valid_snapshots = []
 valid_redshifts = []
 
 print("\nStatistical moments:")
 
 for i, snapshot in enumerate(snapshots):
 
-    if snapshot not in theoretical_distributions:
+    z = redshifts[i]
+
+    if z not in theoretical_distributions:
         continue
 
     observed = overdensities[snapshot]
-    theory = theoretical_distributions[snapshot]
+    theory = theoretical_distributions[z]
 
-    valid_snapshots.append(snapshot)
-    valid_redshifts.append(redshifts[i])
+    valid_redshifts.append(z)
 
     sim_var = np.var(observed)
     theory_var = np.var(theory)
@@ -104,7 +106,7 @@ for i, snapshot in enumerate(snapshots):
     simulation_kurtosis.append(sim_kurt)
     theory_kurtosis.append(theory_kurt)
 
-    print(f"\n{snapshot}")
+    print(f"\nz = {z:.4f}")
     print("                 Simulation       Theory")
     print(f"Variance:        {sim_var:12.6f}   {theory_var:12.6f}")
     print(f"Skewness:        {sim_skew:12.6f}   {theory_skew:12.6f}")
@@ -117,25 +119,41 @@ print("\nSquared errors:")
 
 squared_errors = []
 
-for snapshot in valid_snapshots:
-    observed, _ = np.histogram(overdensities[snapshot], bins=bins,density=True)
-    theory, _ = np.histogram(theoretical_distributions[snapshot],bins=bins,density=True)
+for i, z in enumerate(valid_redshifts):
+
+    snapshot = snapshots[list(redshifts).index(z)]
+
+    observed, _ = np.histogram(
+        overdensities[snapshot],
+        bins=bins,
+        density=True
+    )
+
+    theory, _ = np.histogram(
+        theoretical_distributions[z],
+        bins=bins,
+        density=True
+    )
+
     squared_error = np.sum((observed - theory)**2) * bin_width
+
     squared_errors.append(squared_error)
 
-    print(f"{snapshot}: squared error = {squared_error:.8f}")
+    print(f"z = {z:.4f}: squared error = {squared_error:.8f}")
 
 
-snapshot = "snap101"
+# Plot example distribution
+
+z_plot = redshifts[snapshots.index("snap101")]
 
 observed, _ = np.histogram(
-    overdensities[snapshot],
+    overdensities["snap101"],
     bins=bins,
     density=True
 )
 
 theory, _ = np.histogram(
-    theoretical_distributions[snapshot],
+    theoretical_distributions[z_plot],
     bins=bins,
     density=True
 )
@@ -147,17 +165,19 @@ plt.step(bin_centres, theory, where="mid", label="Quadratic model")
 
 plt.xlabel(r"$\delta$")
 plt.ylabel("Probability density")
-plt.title(f"Overdensity distribution: {snapshot}")
+plt.title(f"Overdensity distribution: z = {z_plot:.3f}")
 plt.legend()
 plt.tight_layout()
 plt.show()
 
 
-# Filter snapshots to z < 3
+# Filter redshifts to z < 3
 
-mask = np.array(valid_redshifts) < 3
+valid_redshifts = np.array(valid_redshifts)
 
-plot_redshifts = np.array(valid_redshifts)[mask]
+mask = valid_redshifts < 3
+
+plot_redshifts = valid_redshifts[mask]
 
 plot_simulation_variance = np.array(simulation_variance)[mask]
 plot_theory_variance = np.array(theory_variance)[mask]
@@ -213,3 +233,4 @@ plt.grid(alpha=0.3)
 
 plt.tight_layout()
 plt.show()
+
