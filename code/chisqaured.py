@@ -42,7 +42,7 @@ for i, snapshot in enumerate(snapshots):
 
     delta_theory = delta_0 + f_varr[i] * (delta_0**2 - sigma_0_sq)
 
-    theory_kde = gaussian_kde(delta_theory, bw_method=0.01)
+    theory_kde = gaussian_kde(delta_theory, bw_method=0.1)
 
     theoretical_distributions[snapshot] = theory_kde(x)
 
@@ -60,7 +60,7 @@ for snapshot in sorted(
 
     observed = gaussian_kde(
         overdensities[snapshot],
-        bw_method=0.01
+        bw_method=0.1
     )(x)
 
     squared_error = np.sum((observed - theory)**2)
