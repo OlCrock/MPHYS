@@ -7,6 +7,7 @@ from scipy.stats import skew, kurtosis
 file = "optimised/output/variances.h5"
 
 f_varr = np.loadtxt("f_values_varr.txt").flatten()
+f_skew = np.loadtxt("f_values_skew.txt").flatten()
 
 R = 8
 mean_count = (2048**3 / 100**3) * (4/3) * np.pi * R**3
@@ -42,7 +43,7 @@ theoretical_distributions = {}
 
 for i, snapshot in enumerate(snapshots):
 
-    if np.isnan(f_varr[i]):
+    if np.isnan(f_skew[i]):
         continue
 
     delta_theory = delta_0 + f_varr[i] * (delta_0**2 - sigma_0_sq)
@@ -52,11 +53,7 @@ for i, snapshot in enumerate(snapshots):
 
 # Common histogram bins
 
-all_delta = np.concatenate(
-    list(overdensities.values()) +
-    list(theoretical_distributions.values())
-)
-
+all_delta = np.concatenate(list(overdensities.values()) +list(theoretical_distributions.values()))
 bins = np.linspace(all_delta.min(), all_delta.max(), 60)
 bin_width = bins[1] - bins[0]
 bin_centres = (bins[:-1] + bins[1:]) / 2
@@ -121,30 +118,13 @@ print("\nSquared errors:")
 squared_errors = []
 
 for snapshot in valid_snapshots:
-
-    observed, _ = np.histogram(
-        overdensities[snapshot],
-        bins=bins,
-        density=True
-    )
-
-    theory, _ = np.histogram(
-        theoretical_distributions[snapshot],
-        bins=bins,
-        density=True
-    )
-
+    observed, _ = np.histogram(overdensities[snapshot], bins=bins,density=True)
+    theory, _ = np.histogram(theoretical_distributions[snapshot],bins=bins,density=True)
     squared_error = np.sum((observed - theory)**2) * bin_width
-
     squared_errors.append(squared_error)
 
     print(f"{snapshot}: squared error = {squared_error:.8f}")
 
-
-# Plot example distributions
-
-
-# Plot example distributions
 
 snapshot = "snap101"
 
