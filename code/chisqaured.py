@@ -45,7 +45,7 @@ for i, snapshot in enumerate(snapshots):
     if np.isnan(f_skew[i]):
         continue
 
-    delta_theory = delta_0 + f_varr[i] * (delta_0**2 - sigma_0_sq)
+    delta_theory = delta_0 + f_skew[i] * (delta_0**2 - sigma_0_sq)
 
     theoretical_distributions[redshifts[i]] = delta_theory
 
