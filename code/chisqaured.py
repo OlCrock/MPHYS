@@ -43,7 +43,7 @@ theoretical_distributions = {}
 
 for i, snapshot in enumerate(snapshots):
 
-    if np.isnan(f_skew[i]):
+    if np.isnan(f_varr[i]):
         continue
 
     delta_theory = delta_0 + f_varr[i] * (delta_0**2 - sigma_0_sq)
