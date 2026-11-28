@@ -61,7 +61,7 @@ np.savetxt("f_values_skew.txt", f_from_skew)
 # ---- plot ratio ----
 keep = z < 3
 
-plt.scatter(z[keep],f_from_variance[keep],s=10,label="f")
+plt.scatter(z[keep],f_from_skew[keep],s=10,label="f")
 
 plt.xlabel("Redshift (z)")
 plt.ylabel("||f_variance|")
