@@ -61,15 +61,10 @@ np.savetxt("f_values_skew.txt", f_from_skew)
 # ---- plot ratio ----
 keep = z < 3
 
-plt.scatter(
-    z[keep],
-    np.abs(f_from_skew[keep]) / f_from_variance[keep],
-    s=10,
-    label="Ratio of fNL"
-)
+plt.scatter(z[keep],f_from_variance[keep],s=10,label="f")
 
 plt.xlabel("Redshift (z)")
-plt.ylabel("|f_skew| / |f_variance|")
+plt.ylabel("||f_variance|")
 plt.legend()
 plt.show()
 
