@@ -15,9 +15,7 @@ with h5py.File("optimised/output/variances.h5", "r") as f:
 radius_index = np.argmin(np.abs(sim_radii - 8.0))
 
 sim_sigma8 = np.sqrt(sim_variance[:, radius_index])
-sim_sigma8_error = (
-    sim_variance_error[:, radius_index] / (2 * sim_sigma8)
-)
+sim_sigma8_error = (sim_variance_error[:, radius_index] / (2 * sim_sigma8))
 
 """
 # Remove first redshift point

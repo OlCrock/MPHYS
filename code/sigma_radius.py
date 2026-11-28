@@ -29,7 +29,6 @@ ax.set_xlim(radii.min(), radii.max())
 ax.set_ylim(bottom=0)
 
 plt.tight_layout()
-plt.savefig(output_file, dpi=200)
 plt.show()
 
 idx = np.argmin(np.abs(radii - 8.0))

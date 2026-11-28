@@ -58,5 +58,4 @@ for ax, target in zip(axes, target_z):
     ax.legend()
 
 plt.tight_layout()
-plt.savefig("linear_theory_comparison_initial.png", dpi=200)
 plt.show()
