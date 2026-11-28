@@ -143,6 +143,9 @@ for snapshot in valid_snapshots:
 
 # Plot example distributions
 
+
+# Plot example distributions
+
 snapshot = "snap101"
 
 observed, _ = np.histogram(
@@ -170,22 +173,40 @@ plt.tight_layout()
 plt.show()
 
 
+# Filter snapshots to z < 3
+
+mask = np.array(valid_redshifts) < 3
+
+plot_redshifts = np.array(valid_redshifts)[mask]
+
+plot_simulation_variance = np.array(simulation_variance)[mask]
+plot_theory_variance = np.array(theory_variance)[mask]
+
+plot_simulation_skewness = np.array(simulation_skewness)[mask]
+plot_theory_skewness = np.array(theory_skewness)[mask]
+
+plot_simulation_kurtosis = np.array(simulation_kurtosis)[mask]
+plot_theory_kurtosis = np.array(theory_kurtosis)[mask]
+
+plot_squared_errors = np.array(squared_errors)[mask]
+
+
 # Plot evolution of statistical moments
 
 fig, axes = plt.subplots(3, 1, figsize=(9, 12), sharex=True)
 
-axes[0].plot(valid_redshifts, simulation_variance, "o-", label="Simulation")
-axes[0].plot(valid_redshifts, theory_variance, "s--", label="Quadratic model")
+axes[0].scatter(plot_redshifts, plot_simulation_variance, label="Simulation")
+axes[0].scatter(plot_redshifts, plot_theory_variance, label="Quadratic model")
 axes[0].set_ylabel("Variance")
 axes[0].legend()
 
-axes[1].plot(valid_redshifts, simulation_skewness, "o-", label="Simulation")
-axes[1].plot(valid_redshifts, theory_skewness, "s--", label="Quadratic model")
+axes[1].scatter(plot_redshifts, plot_simulation_skewness, label="Simulation")
+axes[1].scatter(plot_redshifts, plot_theory_skewness, label="Quadratic model")
 axes[1].set_ylabel("Skewness")
 axes[1].legend()
 
-axes[2].plot(valid_redshifts, simulation_kurtosis, "o-", label="Simulation")
-axes[2].plot(valid_redshifts, theory_kurtosis, "s--", label="Quadratic model")
+axes[2].scatter(plot_redshifts, plot_simulation_kurtosis, label="Simulation")
+axes[2].scatter(plot_redshifts, plot_theory_kurtosis, label="Quadratic model")
 axes[2].set_ylabel("Excess kurtosis")
 axes[2].set_xlabel("Redshift")
 axes[2].legend()
@@ -202,7 +223,7 @@ plt.show()
 
 plt.figure(figsize=(9, 6))
 
-plt.plot(valid_redshifts, squared_errors, "o-")
+plt.scatter(plot_redshifts, plot_squared_errors)
 
 plt.xlabel("Redshift")
 plt.ylabel("Integrated squared error")
