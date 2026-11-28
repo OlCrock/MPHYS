@@ -1,12 +1,12 @@
+
 import numpy as np
 import h5py
 import matplotlib.pyplot as plt
-from scipy.stats import gaussian_kde
+from scipy.stats import skew, kurtosis
 
 file = "optimised/output/variances.h5"
 
-f_skew = np.loadtxt("f_values_skew.txt")
-f_varr = np.loadtxt("f_values_varr.txt")
+f_varr = np.loadtxt("f_values_varr.txt").flatten()
 
 R = 8
 mean_count = (2048**3 / 100**3) * (4/3) * np.pi * R**3
@@ -18,22 +18,27 @@ with h5py.File(file, "r") as f:
     radii = f["radii"][:]
     radius_index = np.argmin(abs(radii - R))
 
-    snapshots = [f"snap{int(s):03d}" for s in f["snapshots"][:]]
+    redshifts = f["redshift"][:]
+    snapshots = [f"snap" + str(int(s)).zfill(3) for s in f["snapshots"][:]]
 
     for key in snapshots:
         counts = f["counts"][key][:, radius_index]
         delta = counts / mean_count - 1
         overdensities[key] = delta
 
-all_delta = np.concatenate(list(overdensities.values()))
-x = np.linspace(all_delta.min(), all_delta.max(), 500)
+if len(f_varr) != len(snapshots):
+    raise ValueError("Number of f values does not match number of snapshots")
 
-theoretical_distributions = {}
+
+# Initial distribution
 
 delta_0 = overdensities["snap000"]
 sigma_0_sq = np.var(delta_0)
 
-f_varr = np.asarray(f_varr).flatten()
+
+# Construct theoretical distributions
+
+theoretical_distributions = {}
 
 for i, snapshot in enumerate(snapshots):
 
@@ -42,28 +47,96 @@ for i, snapshot in enumerate(snapshots):
 
     delta_theory = delta_0 + f_varr[i] * (delta_0**2 - sigma_0_sq)
 
-    theory_kde = gaussian_kde(delta_theory, bw_method=0.1)
-
-    theoretical_distributions[snapshot] = theory_kde(x)
+    theoretical_distributions[snapshot] = delta_theory
 
 
-# Calculate and print squared errors
+# Common histogram bins
+
+all_delta = np.concatenate(
+    list(overdensities.values()) +
+    list(theoretical_distributions.values())
+)
+
+bins = np.linspace(all_delta.min(), all_delta.max(), 60)
+bin_width = bins[1] - bins[0]
+bin_centres = (bins[:-1] + bins[1:]) / 2
+
+
+# Calculate statistical moments
+
+simulation_variance = []
+theory_variance = []
+
+simulation_skewness = []
+theory_skewness = []
+
+simulation_kurtosis = []
+theory_kurtosis = []
+
+valid_snapshots = []
+valid_redshifts = []
+
+print("\nStatistical moments:")
+
+for i, snapshot in enumerate(snapshots):
+
+    if snapshot not in theoretical_distributions:
+        continue
+
+    observed = overdensities[snapshot]
+    theory = theoretical_distributions[snapshot]
+
+    valid_snapshots.append(snapshot)
+    valid_redshifts.append(redshifts[i])
+
+    sim_var = np.var(observed)
+    theory_var = np.var(theory)
+
+    sim_skew = skew(observed)
+    theory_skew = skew(theory)
+
+    sim_kurt = kurtosis(observed)
+    theory_kurt = kurtosis(theory)
+
+    simulation_variance.append(sim_var)
+    theory_variance.append(theory_var)
+
+    simulation_skewness.append(sim_skew)
+    theory_skewness.append(theory_skew)
+
+    simulation_kurtosis.append(sim_kurt)
+    theory_kurtosis.append(theory_kurt)
+
+    print(f"\n{snapshot}")
+    print("                 Simulation       Theory")
+    print(f"Variance:        {sim_var:12.6f}   {theory_var:12.6f}")
+    print(f"Skewness:        {sim_skew:12.6f}   {theory_skew:12.6f}")
+    print(f"Excess kurtosis: {sim_kurt:12.6f}   {theory_kurt:12.6f}")
+
+
+# Compare probability distributions
 
 print("\nSquared errors:")
 
-for snapshot in sorted(
-    theoretical_distributions,
-    key=lambda s: int(s.replace("snap", ""))
-):
+squared_errors = []
 
-    theory = theoretical_distributions[snapshot]
+for snapshot in valid_snapshots:
 
-    observed = gaussian_kde(
+    observed, _ = np.histogram(
         overdensities[snapshot],
-        bw_method=0.1
-    )(x)
+        bins=bins,
+        density=True
+    )
 
-    squared_error = np.sum((observed - theory)**2)
+    theory, _ = np.histogram(
+        theoretical_distributions[snapshot],
+        bins=bins,
+        density=True
+    )
+
+    squared_error = np.sum((observed - theory)**2) * bin_width
+
+    squared_errors.append(squared_error)
 
     print(f"{snapshot}: squared error = {squared_error:.8f}")
 
@@ -72,15 +145,70 @@ for snapshot in sorted(
 
 snapshot = "snap101"
 
-observed = gaussian_kde(overdensities[snapshot],bw_method=0.3)(x)
+observed, _ = np.histogram(
+    overdensities[snapshot],
+    bins=bins,
+    density=True
+)
 
-theory = theoretical_distributions[snapshot]
+theory, _ = np.histogram(
+    theoretical_distributions[snapshot],
+    bins=bins,
+    density=True
+)
 
 plt.figure(figsize=(9, 6))
-plt.plot(x, observed, label="Simulation")
-plt.plot(x, theory, label="Quadratic model")
+
+plt.step(bin_centres, observed, where="mid", label="Simulation")
+plt.step(bin_centres, theory, where="mid", label="Quadratic model")
+
 plt.xlabel(r"$\delta$")
 plt.ylabel("Probability density")
 plt.title(f"Overdensity distribution: {snapshot}")
 plt.legend()
+plt.tight_layout()
+plt.show()
+
+
+# Plot evolution of statistical moments
+
+fig, axes = plt.subplots(3, 1, figsize=(9, 12), sharex=True)
+
+axes[0].plot(valid_redshifts, simulation_variance, "o-", label="Simulation")
+axes[0].plot(valid_redshifts, theory_variance, "s--", label="Quadratic model")
+axes[0].set_ylabel("Variance")
+axes[0].legend()
+
+axes[1].plot(valid_redshifts, simulation_skewness, "o-", label="Simulation")
+axes[1].plot(valid_redshifts, theory_skewness, "s--", label="Quadratic model")
+axes[1].set_ylabel("Skewness")
+axes[1].legend()
+
+axes[2].plot(valid_redshifts, simulation_kurtosis, "o-", label="Simulation")
+axes[2].plot(valid_redshifts, theory_kurtosis, "s--", label="Quadratic model")
+axes[2].set_ylabel("Excess kurtosis")
+axes[2].set_xlabel("Redshift")
+axes[2].legend()
+
+for ax in axes:
+    ax.invert_xaxis()
+    ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+
+
+# Plot squared error evolution
+
+plt.figure(figsize=(9, 6))
+
+plt.plot(valid_redshifts, squared_errors, "o-")
+
+plt.xlabel("Redshift")
+plt.ylabel("Integrated squared error")
+plt.title("Quadratic model PDF comparison")
+plt.gca().invert_xaxis()
+plt.grid(alpha=0.3)
+
+plt.tight_layout()
 plt.show()
