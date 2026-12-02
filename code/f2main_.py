@@ -747,7 +747,7 @@ def fit_double_gaussian_both(xmass, m_min=1820.0, m_max=2020.0,
     run_toy_study(
         result, mass, m_min, m_max,
         bounds, steps, double_gaussian_model,
-        n_toys=1
+        n_toys=1000
     )
 
     return result

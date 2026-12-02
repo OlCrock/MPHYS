@@ -68,5 +68,4 @@ plt.ylabel("||f_variance|")
 plt.legend()
 plt.show()
 
-file.close()
 
